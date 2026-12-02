@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "B 站下载",
+  "description": "在 B 站视频页将所选分 P 保存为 MP4 或 MP3。",
+  "version": "1.0.2",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": ["downloads", "offscreen", "declarativeNetRequestWithHostAccess", "storage"],
+  "host_permissions": [
+    "https://www.bilibili.com/*",
+    "https://api.bilibili.com/*",
+    "https://*.bilivideo.com/*",
+    "https://*.bilivideo.cn/*",
+    "https://*.biliapi.net/*",
+    "https://*.biliapi.com/*",
+    "https://*.hdslb.com/*",
+    "https://*.edge.mountaintoys.cn/*",
+    "https://upos-hz-mirrorakam.akamaized.net/*"
+  ],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [{
+    "matches": ["https://www.bilibili.com/*"],
+    "js": ["launcher.js", "content.js"],
+    "run_at": "document_idle"
+  }],
+  "web_accessible_resources": [{
+    "resources": ["panel.css"],
+    "matches": ["https://www.bilibili.com/*"]
+  }],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none';"
+  }
+}

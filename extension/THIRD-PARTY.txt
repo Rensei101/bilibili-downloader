@@ -1,0 +1,21 @@
+FFmpeg WebAssembly components
+
+vendor/ffmpeg contains the unmodified JavaScript module distribution of
+@ffmpeg/ffmpeg 0.12.15. Copyright (c) 2019 Jerome Wu. MIT.
+The license is in vendor/licenses/ffmpeg-wasm-MIT.txt.
+
+vendor/core contains the unmodified single-thread WebAssembly distribution of
+@ffmpeg/core 0.12.10. The core build is licensed under GPL-2.0-or-later,
+with libraries under their respective licenses. See vendor/licenses/GPL-2.0.txt.
+
+Upstream release, including wrapper and core build sources
+https://github.com/ffmpegwasm/ffmpeg.wasm/releases/tag/v12.15
+https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v12.15
+
+FFmpeg source release and dependencies
+https://github.com/FFmpeg/FFmpeg/tree/n5.1.4
+https://github.com/ffmpegwasm/ffmpeg.wasm/blob/v12.15/Dockerfile
+The Dockerfile lists the repositories and version refs for each linked library,
+and the upstream archive contains the build scripts, configuration and patches.
+The build assembles both distributions from the exact npm packages listed
+in the repository's package-lock.json.

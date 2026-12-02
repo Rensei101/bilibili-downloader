@@ -1,0 +1,17 @@
+{
+  "name": "bilibili-downloader",
+  "version": "1.0.2",
+  "private": true,
+  "license": "MIT",
+  "description": "在 Bilibili 视频页下载 MP4、MP3 和多 P 视频的 Chrome / Edge 扩展。",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@ffmpeg/core": "0.12.10",
+    "@ffmpeg/ffmpeg": "0.12.15"
+  }
+}
