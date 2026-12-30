@@ -18,6 +18,7 @@ if (manifest.version !== packageInfo.version) {
 
 await mkdir(output, { recursive: true });
 await cp(source, output, { recursive: true });
+await cp(join(root, "LICENSE"), join(output, "LICENSE"));
 for (const [directory, name, files] of [
   [core, "core", coreFiles],
   [ffmpeg, "ffmpeg", wrapperFiles]

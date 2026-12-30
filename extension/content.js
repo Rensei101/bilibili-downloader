@@ -123,8 +123,8 @@
       caption.textContent = input.disabled ? "不可用" : input.value === "mp3" ? "仅音频" : "MP4";
     }
     const qualityNote = get(".quality-note");
-    qualityNote.hidden = !formatChoice().disabled;
-    qualityNote.textContent = qualityNote.hidden ? "" : "所选分 P 暂无此画质，请换一个画质或确认 B 站登录状态。";
+    qualityNote.hidden = !available?.warning && !formatChoice().disabled;
+    qualityNote.textContent = qualityNote.hidden ? "" : available?.warning || "所选分 P 暂无此画质，请选择其他画质。";
     get(".part-count").textContent = `已选 ${selected.size} / ${video.pages.length}`;
     all.textContent = selected.size === video.pages.length ? "取消全选" : "全选";
     all.hidden = video.pages.length < 2;
@@ -334,6 +334,9 @@
     updateForm();
     const oldState = state;
     try {
+      for (const cid of selected) {
+        if (probeResults.get(cid)?.warning) probeResults.delete(cid);
+      }
       const result = await request("START", { format: formatChoice().value, cids: [...selected] });
       if (version === locationVersion && oldState === state) applyState(result.state);
     } catch (error) {

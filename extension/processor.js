@@ -1,4 +1,5 @@
-import { getStreams, mediaUrl } from "./bilibili.js";
+import { filename } from "./filename.js";
+import { RequestRestricted, getStreams, mediaUrl } from "./bilibili.js";
 import { FFmpeg, FFFSType } from "./vendor/ffmpeg/index.js";
 
 const jobs = new Map();
@@ -36,20 +37,6 @@ function setStage(job, item, phase, text, progress = 0) {
   item.text = text;
   item.progress = progress;
   publish(job);
-}
-
-function safeName(input) {
-  return input.normalize("NFC")
-    .replace(/[<>:"/\\|?*\p{Cc}\p{Cf}]/gu, "_").replace(/\s+/gu, " ").replace(/^[. ]+|[. ]+$/g, "");
-}
-
-function filename(video, item, format) {
-  const trim = (value, length) => Array.from(safeName(value)).slice(0, length).join("");
-  const title = trim(video.title, video.pages.length === 1 ? 60 : 36) || video.bvid;
-  const part = trim(item.title, 20);
-  const number = video.pages.length > 1 ? ` - P${String(item.page).padStart(2, "0")}${part ? " " + part : ""}` : "";
-  const suffix = format === "mp3" ? ".mp3" : ` [${format}].mp4`;
-  return `Bilibili/${title}${number}${suffix}`;
 }
 
 async function downloadTrack(urls, onProgress) {
@@ -214,7 +201,7 @@ async function save(blob, path) {
     while (true) {
       const { download } = await send("DOWNLOAD_STATE", { id });
       if (!download) throw new Error("下载已从浏览器记录中移除。");
-      if (download.state === "complete") return;
+      if (download.state === "complete") return download.name;
       if (download.state === "interrupted") {
         if (download.error === "USER_CANCELED") throw new Error("下载已取消。");
         throw new Error("浏览器未能保存文件，请检查下载记录。");
@@ -257,8 +244,12 @@ async function processPart(job, item) {
   }
   files.length = 0;
   setStage(job, item, "working", "保存文件", 98);
-  await save(blob, filename(video, item, format));
-  setStage(job, item, "complete", "已保存", 100);
+  const path = filename(video, item, format);
+  const actual = await save(blob, path);
+  const expected = path.split("/").pop();
+  const note = actual && !actual.startsWith(expected.slice(0, -4))
+    ? "浏览器更改了文件名，建议改为 " + expected : "";
+  setStage(job, item, "complete", ["已保存", actual, note].filter(Boolean).join(" · "), 100);
 }
 
 async function pump() {
@@ -271,6 +262,16 @@ async function pump() {
       try {
         await processPart(job, item);
       } catch (error) {
+        if (error instanceof RequestRestricted) {
+          for (const remaining of job.items) {
+            if (remaining.phase === "waiting") {
+              remaining.phase = "failed";
+              remaining.text = "请求受限，未尝试。恢复后可点「仅选失败项」重试。";
+            }
+          }
+          setStage(job, item, "failed", error.message);
+          break;
+        }
         setStage(job, item, "failed", error.message || "下载失败。");
       }
     }

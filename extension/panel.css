@@ -164,7 +164,7 @@ legend { margin-bottom: 8px; }
 .items li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; padding: 5px 2px; font-size: 12px; }
 .items li + li { border-top: 1px solid #e8eef1; }
 .items .failed { grid-template-columns: minmax(0, 1fr); }
-.item-status { color: var(--muted); }
+.item-status { color: var(--muted); overflow-wrap: anywhere; }
 .complete .item-status { color: #177348; }
 .failed .item-status, .error { color: #9c352e; }
 progress { grid-column: 1 / -1; width: 100%; height: 5px; accent-color: var(--blue); }

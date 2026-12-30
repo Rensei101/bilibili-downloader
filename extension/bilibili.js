@@ -43,6 +43,8 @@ export function mediaUrl(value) {
   }
 }
 
+export class RequestRestricted extends Error {}
+
 async function apiPayload(path, query = {}) {
   const url = new URL(path, API);
   url.search = new URLSearchParams(query);
@@ -55,7 +57,7 @@ async function apiPayload(path, query = {}) {
     throw new Error("无法连接 B 站。请检查网络后重试。");
   }
   if ([403, 412, 429].includes(response.status)) {
-    throw new Error(`B 站暂时限制了请求（HTTP ${response.status}）。请稍后重试。`);
+    throw new RequestRestricted(`B 站暂时限制了请求（HTTP ${response.status}）。请稍后重试。`);
   }
   if (!response.ok) throw new Error(`B 站请求失败（HTTP ${response.status}）。`);
   try {
@@ -66,10 +68,10 @@ async function apiPayload(path, query = {}) {
 }
 
 function readData(payload) {
-  if (payload?.code === 0 && payload.data) return payload.data;
-  if ([-352, -412, -509].includes(payload?.code)) {
-    throw new Error("B 站暂时限制了请求。请在网页完成验证或稍后重试。");
+  if (payload?.data?.v_voucher || [-352, -412, -509].includes(payload?.code)) {
+    throw new RequestRestricted("B 站暂时限制了请求。请刷新视频页，如有验证请先完成，再稍后重试。");
   }
+  if (payload?.code === 0 && payload.data) return payload.data;
   if ([-101, -400, -403, -404, 62002, 62004, 62012].includes(payload?.code)) {
     throw new Error("当前账号无法获取此视频的播放数据。请确认网页中可以正常播放。");
   }
@@ -121,6 +123,7 @@ async function playInfo(bvid, cid, quality) {
     params.set("w_rid", md5(params.toString() + await getWbiKey()));
     return readData(await apiPayload("/x/player/wbi/playurl", params));
   } catch (signedError) {
+    if (signedError instanceof RequestRestricted) throw signedError;
     try {
       return readData(await apiPayload("/x/player/playurl", options));
     } catch (legacyError) {
@@ -181,6 +184,9 @@ export async function probeFormats(bvid, cid) {
 export async function getStreams(bvid, cid, format) {
   const quality = FORMATS[format];
   const data = await playInfo(bvid, cid, quality);
+  if (!data.dash && !data.durl?.length) {
+    throw new Error("B 站未返回音视频地址。请刷新视频页后重试。");
+  }
   const audio = alternateUrls(audioTracks(data));
   const combined = combinedStreams(data);
   if (format === "mp3") {
@@ -202,5 +208,5 @@ export async function getStreams(bvid, cid, format) {
   if (combined.length && Number(data.quality) === quality) {
     return { tracks: combined.map(urls => ({ kind: "combined", urls })) };
   }
-  throw new Error(`此分 P 没有可用的 ${format}。请确认已登录，或选择其他画质。`);
+  throw new Error(`此分 P 没有可用的 ${format}。请查看网页播放器可用的画质。`);
 }

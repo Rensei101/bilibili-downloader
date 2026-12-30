@@ -1,6 +1,6 @@
 {
   "name": "bilibili-downloader",
-  "version": "1.0.2",
+  "version": "1.0.4",
   "private": true,
   "license": "MIT",
   "description": "在 Bilibili 视频页下载 MP4、MP3 和多 P 视频的 Chrome / Edge 扩展。",

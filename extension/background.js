@@ -1,4 +1,4 @@
-import { FORMATS, MEDIA_DOMAINS, SITE, getVideo, probeFormats, videoFromUrl } from "./bilibili.js";
+import { RequestRestricted, FORMATS, MEDIA_DOMAINS, SITE, getVideo, probeFormats, videoFromUrl } from "./bilibili.js";
 
 const OFFSCREEN = "processor.html";
 const offscreenUrl = chrome.runtime.getURL(OFFSCREEN);
@@ -76,7 +76,12 @@ async function tabRequest(message, sender, videoId) {
   if (message.kind === "PROBE") {
     const part = video.pages.find(page => page.cid === message.cid);
     if (!part) throw new Error("找不到此分 P。");
-    return { available: await probeFormats(video.bvid, part.cid) };
+    try {
+      return { available: await probeFormats(video.bvid, part.cid) };
+    } catch (error) {
+      if (error instanceof RequestRestricted) return { available: { warning: error.message } };
+      throw error;
+    }
   }
   if (!Object.hasOwn(FORMATS, message.format) || !Array.isArray(message.cids)) {
     throw new Error("下载格式或分 P 无效。");
@@ -90,6 +95,18 @@ async function tabRequest(message, sender, videoId) {
   });
 }
 
+// Some download managers trigger a second filename decision for blob URLs.
+const pendingNames = new Map();
+chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+  const filename = pendingNames.get(item.url);
+  if (filename) {
+    pendingNames.delete(item.url);
+    suggest({ filename, conflictAction: "uniquify" });
+  } else {
+    suggest();
+  }
+});
+
 async function processorRequest(message) {
   if (message.kind === "UPDATE") {
     await chrome.tabs.sendMessage(message.tabId, {
@@ -101,13 +118,23 @@ async function processorRequest(message) {
     if (typeof message.url !== "string" || !message.url.startsWith(`blob:${chrome.runtime.getURL("")}`)) {
       throw new Error("本地文件地址无效。");
     }
-    const id = await chrome.downloads.download({
-      url: message.url, filename: message.filename, conflictAction: "uniquify", saveAs: false
-    });
-    return { id };
+    const { url, filename } = message;
+    pendingNames.set(url, filename);
+    const expiry = setTimeout(() => pendingNames.delete(url), 60000);
+    try {
+      const id = await chrome.downloads.download({
+        url, filename, conflictAction: "uniquify", saveAs: false
+      });
+      return { id };
+    } catch (error) {
+      clearTimeout(expiry);
+      pendingNames.delete(url);
+      throw error;
+    }
   }
   const [download] = await chrome.downloads.search({ id: message.id });
-  return { download: download ? { state: download.state, error: download.error } : null };
+  return { download: download ? { state: download.state, error: download.error,
+    name: download.filename?.split(/[\\/]/).pop() } : null };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

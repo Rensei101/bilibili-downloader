@@ -19,3 +19,6 @@ The Dockerfile lists the repositories and version refs for each linked library,
 and the upstream archive contains the build scripts, configuration and patches.
 The build assembles both distributions from the exact npm packages listed
 in the repository's package-lock.json.
+
+Source bundle for this release (FFmpeg-Sources-1.0.4.zip)
+https://github.com/Rensei101/bilibili-downloader/releases/tag/v1.0.4
